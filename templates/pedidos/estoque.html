@@ -1,0 +1,32 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+
+<h2>Gerenciar Estoque</h2>
+
+<h3>Estoque Atual:</h3>
+<ul>
+    <li>Carne: {{ estoque.carne }}</li>
+    <li>Carne com Legume: {{ estoque.carne_legume }}</li>
+    <li>Queijinho: {{ estoque.queijinho }}</li>
+    <li>Linguiça: {{ estoque.linguica }}</li>
+    <li>Frango: {{ estoque.frango }}</li>
+</ul>
+
+<hr>
+
+<h3>Atualizar Estoque</h3>
+<p>Digite o valor EXATO que você quer deixar no estoque.</p>
+
+<form method="post">
+    {% csrf_token %}
+    
+    <p>Carne: <input type="number" name="carne" value="{{ estoque.carne }}"></p>
+    <p>Carne com Legume: <input type="number" name="carne_legume" value="{{ estoque.carne_legume }}"></p>
+    <p>Queijinho: <input type="number" name="queijinho" value="{{ estoque.queijinho }}"></p>
+    <p>Linguiça: <input type="number" name="linguica" value="{{ estoque.linguica }}"></p>
+    <p>Frango: <input type="number" name="frango" value="{{ estoque.frango }}"></p>
+
+    <button type="submit">Salvar Alterações</button>
+</form>
+
+{% endblock %}

@@ -1,0 +1,504 @@
+{% extends 'pedidos/base.html' %}
+
+{% block content %}
+<h1>📊 Dashboard Completo de Análises - {{ ano_selecionado }}</h1>
+
+<form method="get" style="margin: 20px 0; text-align: center;">
+  <label><strong>Filtrar por ano:</strong></label>
+  <select name="ano" onchange="this.form.submit()" style="padding: 5px; font-size: 16px;">
+    {% for ano in anos_disponiveis %}
+      <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<hr style="margin: 40px 0;">
+
+<!-- SEÇÃO 1: PRODUTOS MAIS VENDIDOS -->
+<section style="margin-bottom: 60px;">
+  <h2>🍖 Produtos Mais Vendidos</h2>
+  
+  <div style="max-width: 800px; margin: 20px auto;">
+    <canvas id="chartProdutos"></canvas>
+  </div>
+
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; max-width: 600px; margin: 20px auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Posição</th>
+        <th>Produto</th>
+        <th>Quantidade Vendida</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for venda in vendas_produtos %}
+      <tr>
+        <td style="text-align: center;">{{ forloop.counter }}º</td>
+        <td>{{ venda.nome }}</td>
+        <td style="text-align: center;">{{ venda.quantidade }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="3" style="text-align: center;">Nenhuma venda encontrada</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<hr style="margin: 40px 0;">
+
+<!-- SEÇÃO 2: DIAS DA SEMANA -->
+<section style="margin-bottom: 60px;">
+  <h2>📅 Vendas por Dia da Semana</h2>
+  
+  <div style="max-width: 900px; margin: 20px auto;">
+    <canvas id="chartDias"></canvas>
+  </div>
+
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; max-width: 700px; margin: 20px auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Dia da Semana</th>
+        <th>Nº de Pedidos</th>
+        <th>Valor Total</th>
+        <th>Ticket Médio</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dia in dados_dias %}
+      <tr>
+        <td>{{ dia.dia }}</td>
+        <td style="text-align: center;">{{ dia.pedidos }}</td>
+        <td style="text-align: right;">R$ {{ dia.valor|floatformat:2 }}</td>
+        <td style="text-align: right;">
+          {% if dia.pedidos > 0 %}
+            R$ {% widthratio dia.valor dia.pedidos 1 %}
+          {% else %}
+            R$ 0,00
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<hr style="margin: 40px 0;">
+
+<!-- SEÇÃO 3: EVOLUÇÃO MENSAL -->
+<section style="margin-bottom: 60px;">
+  <h2>📈 Evolução Mensal</h2>
+  
+  <div style="max-width: 1000px; margin: 20px auto;">
+    <canvas id="chartEvolucao"></canvas>
+  </div>
+
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; max-width: 800px; margin: 20px auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Mês</th>
+        <th>Nº de Pedidos</th>
+        <th>Valor Total</th>
+        <th>Ticket Médio</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mes in dados_mensais %}
+      <tr{% if mes.pedidos == 0 %} style="opacity: 0.5;"{% endif %}>
+        <td>{{ mes.mes }}</td>
+        <td style="text-align: center;">{{ mes.pedidos }}</td>
+        <td style="text-align: right;">R$ {{ mes.valor|floatformat:2 }}</td>
+        <td style="text-align: right;">
+          {% if mes.pedidos > 0 %}
+            R$ {% widthratio mes.valor mes.pedidos 1 %}
+          {% else %}
+            R$ 0,00
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<hr style="margin: 40px 0;">
+
+<!-- SEÇÃO 4: PREVISÃO DE ESTOQUE -->
+<section style="margin-bottom: 60px;">
+  <h2>📦 Previsão de Estoque</h2>
+  
+  <p style="margin: 20px 0; font-size: 14px; color: #666; text-align: center;">
+    <strong>Análise baseada nos últimos 30 dias</strong><br>
+    🔴 URGENTE: Menos de 3 dias | 🟡 Atenção: Entre 3 e 7 dias | 🟢 OK: Mais de 7 dias
+  </p>
+
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; max-width: 1000px; margin: 20px auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Status</th>
+        <th>Produto</th>
+        <th>Estoque Atual</th>
+        <th>Vendido (30 dias)</th>
+        <th>Média Diária</th>
+        <th>Dias até Acabar</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for prev in previsoes %}
+      <tr style="{% if prev.status == 'crítico' %}background: #ffe6e6;{% elif prev.status == 'alerta' %}background: #fff9e6;{% endif %}">
+        <td style="text-align: center; font-size: 18px;">{{ prev.alerta }}</td>
+        <td><strong>{{ prev.produto }}</strong></td>
+        <td style="text-align: center;">{{ prev.estoque_atual }}</td>
+        <td style="text-align: center;">{{ prev.vendido_30dias }}</td>
+        <td style="text-align: center;">{{ prev.media_diaria }}</td>
+        <td style="text-align: center; font-weight: bold; font-size: 16px;">
+          {% if prev.dias_ate_acabar == '∞' %}
+            ∞
+          {% else %}
+            {{ prev.dias_ate_acabar }} dias
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" style="text-align: center;">Nenhum produto encontrado</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div style="max-width: 900px; margin: 40px auto 0;">
+    <canvas id="chartEstoque"></canvas>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// GRÁFICO 1: PRODUTOS MAIS VENDIDOS
+const ctxProdutos = document.getElementById('chartProdutos');
+const labelsProdutos = [{% for venda in vendas_produtos %}'{{ venda.nome }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const dataProdutos = [{% for venda in vendas_produtos %}{{ venda.quantidade }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const coresProdutos = ['rgba(255, 99, 132, 0.8)', 'rgba(54, 162, 235, 0.8)', 'rgba(255, 206, 86, 0.8)', 'rgba(75, 192, 192, 0.8)', 'rgba(153, 102, 255, 0.8)', 'rgba(255, 159, 64, 0.8)', 'rgba(199, 199, 199, 0.8)'];
+
+new Chart(ctxProdutos, {
+  type: 'bar',
+  data: {
+    labels: labelsProdutos,
+    datasets: [{
+      label: 'Quantidade Vendida',
+      data: dataProdutos,
+      backgroundColor: coresProdutos,
+      borderColor: coresProdutos.map(cor => cor.replace('0.8', '1')),
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Produtos Mais Vendidos em {{ ano_selecionado }}',
+        font: { size: 18 }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { stepSize: 1 }
+      }
+    }
+  }
+});
+
+// GRÁFICO 2: DIAS DA SEMANA
+const ctxDias = document.getElementById('chartDias');
+const labelsDias = [{% for dia in dados_dias %}'{{ dia.dia }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const pedidosDias = [{% for dia in dados_dias %}{{ dia.pedidos }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const valoresDias = [{% for dia in dados_dias %}{{ dia.valor }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(ctxDias, {
+  type: 'bar',
+  data: {
+    labels: labelsDias,
+    datasets: [
+      {
+        label: 'Número de Pedidos',
+        data: pedidosDias,
+        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 2,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Valor Total (R$)',
+        data: valoresDias,
+        backgroundColor: 'rgba(75, 192, 192, 0.7)',
+        borderColor: 'rgba(75, 192, 192, 1)',
+        borderWidth: 2,
+        yAxisID: 'y1'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: {
+        display: true,
+        text: 'Vendas por Dia da Semana',
+        font: { size: 18 }
+      }
+    },
+    scales: {
+      y: {
+        type: 'linear',
+        display: true,
+        position: 'left',
+        beginAtZero: true,
+        title: { display: true, text: 'Número de Pedidos' }
+      },
+      y1: {
+        type: 'linear',
+        display: true,
+        position: 'right',
+        beginAtZero: true,
+        title: { display: true, text: 'Valor Total (R$)' },
+        grid: { drawOnChartArea: false }
+      }
+    }
+  }
+});
+
+// GRÁFICO 3: EVOLUÇÃO MENSAL
+const ctxEvolucao = document.getElementById('chartEvolucao');
+const labelsEvolucao = [{% for mes in dados_mensais %}'{{ mes.mes }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const pedidosEvolucao = [{% for mes in dados_mensais %}{{ mes.pedidos }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const valoresEvolucao = [{% for mes in dados_mensais %}{{ mes.valor }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(ctxEvolucao, {
+  type: 'line',
+  data: {
+    labels: labelsEvolucao,
+    datasets: [
+      {
+        label: 'Número de Pedidos',
+        data: pedidosEvolucao,
+        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 3,
+        fill: true,
+        yAxisID: 'y',
+        tension: 0.3
+      },
+      {
+        label: 'Valor Total (R$)',
+        data: valoresEvolucao,
+        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+        borderColor: 'rgba(75, 192, 192, 1)',
+        borderWidth: 3,
+        fill: true,
+        yAxisID: 'y1',
+        tension: 0.3
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: {
+        display: true,
+        text: 'Evolução Mensal de Vendas',
+        font: { size: 18 }
+      }
+    },
+    scales: {
+      y: {
+        type: 'linear',
+        display: true,
+        position: 'left',
+        beginAtZero: true,
+        title: { display: true, text: 'Número de Pedidos' }
+      },
+      y1: {
+        type: 'linear',
+        display: true,
+        position: 'right',
+        beginAtZero: true,
+        title: { display: true, text: 'Valor Total (R$)' },
+        grid: { drawOnChartArea: false }
+      }
+    }
+  }
+});
+
+// GRÁFICO 4: ESTOQUE
+const ctxEstoque = document.getElementById('chartEstoque');
+const labelsEstoque = [{% for prev in previsoes %}'{{ prev.produto }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const estoqueData = [{% for prev in previsoes %}{{ prev.estoque_atual }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const vendidoData = [{% for prev in previsoes %}{{ prev.vendido_30dias }}{% if not forloop.last %},{% endif %}{% endfor %}];
+const coresEstoque = [
+  {% for prev in previsoes %}
+    {% if prev.status == 'crítico' %}'rgba(255, 99, 132, 0.7)'
+    {% elif prev.status == 'alerta' %}'rgba(255, 206, 86, 0.7)'
+    {% else %}'rgba(75, 192, 192, 0.7)'{% endif %}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+new Chart(ctxEstoque, {
+  type: 'bar',
+  data: {
+    labels: labelsEstoque,
+    datasets: [
+      {
+        label: 'Estoque Atual',
+        data: estoqueData,
+        backgroundColor: coresEstoque,
+        borderColor: coresEstoque.map(cor => cor.replace('0.7', '1')),
+        borderWidth: 2
+      },
+      {
+        label: 'Vendido (30 dias)',
+        data: vendidoData,
+        backgroundColor: 'rgba(153, 102, 255, 0.7)',
+        borderColor: 'rgba(153, 102, 255, 1)',
+        borderWidth: 2
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: {
+        display: true,
+        text: 'Estoque Atual vs Vendas (30 dias)',
+        font: { size: 18 }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        title: { display: true, text: 'Quantidade' }
+      }
+    }
+  }
+});
+</script>
+
+<hr style="margin: 40px 0;">
+
+<!-- SEÇÃO 5: BLOCOS - APARTAMENTOS ÚNICOS -->
+<section style="margin-bottom: 60px;">
+  <h2>🏢 Apartamentos Únicos por Bloco (Todos os Anos)</h2>
+  
+  <div style="background: #f0f0f0; padding: 15px; border-radius: 5px; margin-bottom: 20px; text-align: center;">
+    <h3>Total de Apartamentos Únicos: {{ total_apartamentos }}</h3>
+  </div>
+
+  <div style="max-width: 900px; margin: 20px auto;">
+    <canvas id="chartBlocos"></canvas>
+  </div>
+
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; max-width: 800px; margin: 20px auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Bloco</th>
+        <th>Quantidade de Apartamentos</th>
+        <th>Apartamentos</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for bloco in dados_blocos %}
+      <tr>
+        <td style="text-align: center; font-weight: bold;">{{ bloco.bloco }}</td>
+        <td style="text-align: center; font-size: 20px;">{{ bloco.quantidade }}</td>
+        <td style="font-size: 12px;">
+          {% for apto in bloco.apartamentos %}
+            {{ apto }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+      <tr style="background: #e0e0e0; font-weight: bold;">
+        <td style="text-align: center;">TOTAL</td>
+        <td style="text-align: center; font-size: 20px;">{{ total_apartamentos }}</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<script>
+// GRÁFICO DE BLOCOS
+const ctxBlocos = document.getElementById('chartBlocos');
+const labelsBlocos = [
+  {% for bloco in dados_blocos %}
+    '{{ bloco.bloco }}'{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const quantidadesBlocos = [
+  {% for bloco in dados_blocos %}
+    {{ bloco.quantidade }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const coresBlocos = [
+  'rgba(255, 99, 132, 0.7)',
+  'rgba(54, 162, 235, 0.7)',
+  'rgba(255, 206, 86, 0.7)',
+  'rgba(75, 192, 192, 0.7)',
+  'rgba(153, 102, 255, 0.7)',
+  'rgba(255, 159, 64, 0.7)',
+  'rgba(199, 199, 199, 0.7)',
+  'rgba(83, 102, 255, 0.7)',
+  'rgba(255, 99, 255, 0.7)',
+  'rgba(99, 255, 132, 0.7)',
+  'rgba(255, 159, 132, 0.7)',
+  'rgba(132, 99, 255, 0.7)',
+  'rgba(255, 206, 132, 0.7)',
+  'rgba(132, 192, 255, 0.7)',
+  'rgba(192, 132, 255, 0.7)',
+];
+
+const coresBordaBlocos = coresBlocos.map(cor => cor.replace('0.7', '1'));
+
+new Chart(ctxBlocos, {
+  type: 'bar',
+  data: {
+    labels: labelsBlocos,
+    datasets: [{
+      label: 'Quantidade de Apartamentos Únicos',
+      data: quantidadesBlocos,
+      backgroundColor: coresBlocos.slice(0, labelsBlocos.length),
+      borderColor: coresBordaBlocos.slice(0, labelsBlocos.length),
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: {
+        display: true,
+        text: 'Apartamentos Únicos por Bloco (Todos os Anos)',
+        font: { size: 18 }
+      },
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        title: { display: true, text: 'Quantidade de Apartamentos' },
+        ticks: { stepSize: 1 }
+      },
+      x: {
+        title: { display: true, text: 'Blocos' }
+      }
+    }
+  }
+});
+</script>
+
+{% endblock %}

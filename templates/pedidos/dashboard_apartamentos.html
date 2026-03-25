@@ -1,0 +1,173 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+
+<h2>📊 Dashboard de Apartamentos</h2>
+
+<div style="background: #fff3cd; padding: 12px; margin-bottom: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
+  <strong>Análise de todos os tempos</strong> - Mostra quantas vezes cada apartamento pediu espetos, considerando todos os anos.
+</div>
+
+<!-- ESTATÍSTICAS GERAIS -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+  
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">🏢 Total de Apartamentos</div>
+    <div style="font-size: 32px; font-weight: bold;">{{ total_apartamentos }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">que já pediram</div>
+  </div>
+
+  <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">📦 Total de Pedidos</div>
+    <div style="font-size: 32px; font-weight: bold;">{{ total_pedidos_geral }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">todos os tempos</div>
+  </div>
+
+  <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">🏆 Campeão de Pedidos</div>
+    <div style="font-size: 32px; font-weight: bold;">{{ top_apartamentos.0.apartamento }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">{{ top_apartamentos.0.total_pedidos }} pedidos</div>
+  </div>
+
+</div>
+
+<!-- GRÁFICO DE BARRAS -->
+<div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px;">
+  <h3>📊 Top 10 Apartamentos que Mais Pedem</h3>
+  <canvas id="graficoApartamentos" style="max-height: 400px;"></canvas>
+</div>
+
+<!-- GRÁFICO DE QUEM GASTOU MAIS -->
+<div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px;">
+  <h3>💰 Top 10 Apartamentos que Mais Gastaram</h3>
+  <canvas id="graficoGastos" style="max-height: 400px;"></canvas>
+</div>
+
+<!-- TABELA COMPLETA -->
+<div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+  <h3>📋 Ranking Completo de Apartamentos</h3>
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+      <thead>
+        <tr style="background: #333; color: white;">
+          <th style="padding: 12px; text-align: center;">#</th>
+          <th style="padding: 12px; text-align: left;">Apartamento</th>
+          <th style="padding: 12px; text-align: center;">Total de Pedidos</th>
+          <th style="padding: 12px; text-align: right;">Gasto Total</th>
+          <th style="padding: 12px; text-align: right;">Ticket Médio</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for apto in dados_apartamentos %}
+        <tr style="border-bottom: 1px solid #eee; {% if forloop.counter0|divisibleby:2 %}background: #f9f9f9;{% endif %}">
+          <td style="padding: 12px; text-align: center; font-weight: bold;">{{ forloop.counter }}</td>
+          <td style="padding: 12px;">
+            <strong style="font-size: 16px;">{{ apto.apartamento }}</strong>
+          </td>
+          <td style="padding: 12px; text-align: center;">
+            <span style="background: #e3f2fd; padding: 5px 15px; border-radius: 20px; font-weight: bold; color: #1976d2;">
+              {{ apto.total_pedidos }}
+            </span>
+          </td>
+          <td style="padding: 12px; text-align: right; font-weight: bold;">
+            R$ {{ apto.total_gasto|floatformat:2 }}
+          </td>
+          <td style="padding: 12px; text-align: right;">
+            R$ {{ apto.ticket_medio|floatformat:2 }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SCRIPT DO GRÁFICO -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // GRÁFICO DE PEDIDOS
+  const ctx = document.getElementById('graficoApartamentos');
+  if (ctx) {
+    const apartamentos = [{% for apto in top_apartamentos %}'{{ apto.apartamento }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+    const pedidos = [{% for apto in top_apartamentos %}{{ apto.total_pedidos }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: apartamentos,
+        datasets: [{
+          label: 'Total de Pedidos',
+          data: pedidos,
+          backgroundColor: 'rgba(103, 126, 234, 0.8)',
+          borderColor: 'rgba(103, 126, 234, 1)',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: true },
+          title: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+  }
+
+  // GRÁFICO DE GASTOS
+  const ctx2 = document.getElementById('graficoGastos');
+  if (ctx2) {
+    const dadosCompletos = [{% for apto in dados_apartamentos %}['{{ apto.apartamento }}', {{ apto.total_gasto }}]{% if not forloop.last %},{% endif %}{% endfor %}];
+    dadosCompletos.sort((a, b) => b[1] - a[1]);
+    const top10 = dadosCompletos.slice(0, 10);
+    
+    const apartamentosGastos = top10.map(d => d[0]);
+    const gastos = top10.map(d => d[1]);
+    
+    new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: apartamentosGastos,
+        datasets: [{
+          label: 'Gasto Total (R$)',
+          data: gastos,
+          backgroundColor: 'rgba(255, 99, 132, 0.8)',
+          borderColor: 'rgba(255, 99, 132, 1)',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: true },
+          title: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return 'R$ ' + context.parsed.y.toFixed(2);
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) {
+                return 'R$ ' + value.toFixed(0);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+</script>
+
+{% endblock %}

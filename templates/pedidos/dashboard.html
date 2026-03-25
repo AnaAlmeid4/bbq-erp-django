@@ -1,0 +1,153 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+
+<h2>📊 Dashboard de Vendas</h2>
+
+<!-- FILTRO DE ANO -->
+<div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+  <form method="get" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+    <div>
+      <label for="ano"><strong>📅 Selecionar Ano:</strong></label>
+      <select id="ano" name="ano" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px;">
+        {% for ano in anos_disponiveis %}
+          <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" style="padding: 8px 16px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">🔍 Filtrar</button>
+  </form>
+</div>
+
+<div style="background: #fff3cd; padding: 12px; margin-bottom: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
+  <strong>Ano Selecionado: {{ ano_selecionado }}</strong>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+  
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">💵 Total Vendido</div>
+    <div style="font-size: 32px; font-weight: bold;">R$ {{ total_geral_vendas|floatformat:2 }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">{{ total_dias }} dias de venda</div>
+  </div>
+
+  <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">💰 Lucro Total</div>
+    <div style="font-size: 32px; font-weight: bold;">R$ {{ total_geral_lucro|floatformat:2 }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">Baseado em notas fiscais</div>
+  </div>
+
+  <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">📈 Média por Dia</div>
+    <div style="font-size: 32px; font-weight: bold;">R$ {{ media_vendas|floatformat:2 }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">Lucro médio: R$ {{ media_lucro|floatformat:2 }}</div>
+  </div>
+
+  <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">🍖 Total de Espetos</div>
+    <div style="font-size: 32px; font-weight: bold;">{{ total_espetos }}</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 5px;">Vendidos até hoje</div>
+  </div>
+
+</div>
+
+{% if melhor_dia %}
+<div style="background: #fff3cd; padding: 20px; margin-bottom: 30px; border-radius: 10px; border-left: 5px solid #ffc107;">
+  <h3 style="margin-top: 0;">🏆 Melhor Dia de Vendas</h3>
+  <p><strong>Data:</strong> {{ melhor_dia.data|date:'d/m/Y' }}</p>
+  <p><strong>Valor:</strong> R$ {{ melhor_dia.valor_vendas|floatformat:2 }}</p>
+  <p><strong>Espetos vendidos:</strong> {{ melhor_dia.total_espetos }}</p>
+  {% if melhor_dia.lucro_dia %}
+    <p><strong>Lucro:</strong> R$ {{ melhor_dia.lucro_dia|floatformat:2 }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<h3>📅 Vendas por Dia</h3>
+
+<div style="background: #e7f3ff; padding: 12px; margin-bottom: 15px; border-radius: 5px; border-left: 4px solid #2196F3;">
+  <small>
+    <strong>💡 Sobre o Custo:</strong> O custo é calculado baseado nas compras registradas em "Análise de Custos e Lucros". 
+    Ele representa quanto você gastou em ingredientes para produzir os espetos vendidos naquele dia. 
+    <strong>Lucro = Valor das Vendas - Custo.</strong> Se aparecer "-", significa que não há compra registrada ainda.
+  </small>
+</div>
+
+<div style="overflow-x: auto;">
+  <table style="width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th style="padding: 12px; text-align: left;">Data</th>
+        <th style="padding: 12px; text-align: center;">Pedidos</th>
+        <th style="padding: 12px; text-align: center;">Espetos</th>
+        <th style="padding: 12px; text-align: right;">Valor Vendas</th>
+        <th style="padding: 12px; text-align: right;">Lucro</th>
+        <th style="padding: 12px; text-align: right;">Custo</th>
+        <th style="padding: 12px; text-align: right;">Margem %</th>
+        <th style="padding: 12px; text-align: center;">Comparação</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dia in dias_stats %}
+      <tr style="border-bottom: 1px solid #eee; {% if forloop.counter0|divisibleby:2 %}background: #f9f9f9;{% endif %}">
+        <td style="padding: 12px;">{{ dia.data|date:'d/m/Y (D)' }}</td>
+        <td style="padding: 12px; text-align: center;">{{ dia.total_vendas }}</td>
+        <td style="padding: 12px; text-align: center;">
+          <strong>{{ dia.total_espetos }}</strong>
+          <div style="font-size: 11px; color: #666;">
+            K:{{ dia.total_kafta|default:0 }} C:{{ dia.total_carne }} CL:{{ dia.total_carne_legume }} Q:{{ dia.total_queijinho }} 
+            L:{{ dia.total_linguica }} F:{{ dia.total_frango }} Co:{{ dia.total_coracaozinho|default:0 }}
+          </div>
+        </td>
+        <td style="padding: 12px; text-align: right; font-weight: bold;">R$ {{ dia.valor_vendas|floatformat:2 }}</td>
+        <td style="padding: 12px; text-align: right; {% if dia.lucro_dia %}color: green; font-weight: bold;{% endif %}">
+          {% if dia.lucro_dia %}
+            R$ {{ dia.lucro_dia|floatformat:2 }}
+          {% else %}
+            <span style="color: #999;">-</span>
+          {% endif %}
+        </td>
+        <td style="padding: 12px; text-align: right;">
+          {% if dia.custo_dia %}
+            R$ {{ dia.custo_dia|floatformat:2 }}
+          {% else %}
+            <span style="color: #999;">-</span>
+          {% endif %}
+        </td>
+        <td style="padding: 12px; text-align: right;">
+          {% if dia.margem %}
+            {{ dia.margem|floatformat:1 }}%
+          {% else %}
+            <span style="color: #999;">-</span>
+          {% endif %}
+        </td>
+        <td style="padding: 12px; text-align: center;">
+          {% if media_vendas > 0 %}
+            {% if dia.valor_vendas > media_vendas %}
+              <span style="color: green; font-size: 20px;">📈 +{% widthratio dia.valor_vendas media_vendas 100 %}%</span>
+            {% elif dia.valor_vendas < media_vendas %}
+              <span style="color: orange; font-size: 20px;">📉 {% widthratio dia.valor_vendas media_vendas 100 %}%</span>
+            {% else %}
+              <span style="color: #666;">➡️ 100%</span>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" style="padding: 20px; text-align: center; color: #999;">
+          Nenhuma venda registrada ainda.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div style="margin-top: 30px; padding: 15px; background: #e3f2fd; border-radius: 5px;">
+  <p style="margin: 0; font-size: 14px; color: #1976d2;">
+    💡 <strong>Dica:</strong> Para calcular o lucro, registre as notas fiscais na página 
+    <a href="{% url 'analise_custos' %}" style="color: #1976d2; font-weight: bold;">Custos e Lucros</a>.
+  </p>
+</div>
+
+{% endblock %}

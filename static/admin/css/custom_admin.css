@@ -1,0 +1,35 @@
+/* Estilo customizado para o admin de Notas Fiscais */
+
+/* Destaque para o help text da descrição */
+.field-descricao .help {
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Tabela de itens mais legível */
+.inline-group tbody tr {
+    background-color: #f9f9f9;
+}
+
+.inline-group tbody tr:nth-child(odd) {
+    background-color: #ffffff;
+}
+
+/* Destaque para campos importantes */
+.field-custo_total input,
+.field-quantidade_produzida input {
+    background-color: #e3f2fd;
+    font-weight: 500;
+}
+
+/* Campo de custo unitário calculado */
+.field-custo_unitario_display {
+    background-color: #e8f5e9;
+    font-weight: bold;
+    color: #2e7d32;
+}

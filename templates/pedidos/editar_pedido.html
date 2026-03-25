@@ -1,0 +1,53 @@
+{% extends 'pedidos/base.html' %}
+{% load pedidos_extras %}
+{% block content %}
+<h2>Editar Pedido - Apto {{ pedido.apartamento }}</h2>
+
+<div class="info-pedido" style="background: #f0f8ff; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+  <p><strong>Data do pedido:</strong> {{ pedido.data_hora_pedido }}</p>
+  {% if pedido.data_hora_entrega %}
+    <p><strong>Data de entrega:</strong> {{ pedido.data_hora_entrega }}</p>
+  {% endif %}
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  
+  <div class="form-group">
+    <label>Apartamento:</label>
+    {{ form.apartamento }}
+  </div>
+  
+  <div class="form-group">
+    <label>Celular:</label>
+    {{ form.celular }}
+  </div>
+  
+  <h3>🔥 Produtos do Pedido</h3>
+  
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+    {% for produto in produtos %}
+      {% with item=itens_dict|get_item:produto.id %}
+      <div class="produto-card" style="background: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
+        <h4>{{ produto.nome }}</h4>
+        <label>Quantidade:</label>
+        <input type="number" name="produto_{{ produto.id }}" value="{% if item %}{{ item.quantidade }}{% else %}0{% endif %}" min="0" 
+               style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        <small style="color: #666;">Preço: R$ {{ produto.preco }}</small>
+      </div>
+      {% endwith %}
+    {% endfor %}
+  </div>
+  
+  <div style="display: flex; gap: 10px; margin-top: 20px;">
+    <button type="submit" style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">💾 Salvar Alterações</button>
+    <a href="{% url 'entregues' %}" style="padding: 10px 20px; background: #999; color: white; text-decoration: none; border-radius: 5px;">Cancelar</a>
+  </div>
+</form>
+
+<form method="post" action="{% url 'deletar_pedido' pedido.id %}" style="margin-top: 30px; border-top: 2px solid #ddd; padding-top: 20px;" onsubmit="return confirm('Tem certeza que deseja deletar este pedido? Esta ação não pode ser desfeita.');">
+  {% csrf_token %}
+  <button type="submit" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">🗑️ Deletar Pedido</button>
+</form>
+
+{% endblock %}

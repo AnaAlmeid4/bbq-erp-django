@@ -1,0 +1,47 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+<h2>Novo Pedido</h2>
+
+<form method="post">
+  {% csrf_token %}
+  
+  <div class="form-group">
+    <label>Apartamento:</label>
+    {{ form.apartamento }}
+  </div>
+  
+  <div class="form-group">
+    <label>Celular:</label>
+    {{ form.celular }}
+  </div>
+  
+  <h3>🔥 Produtos Disponíveis</h3>
+  
+  {% if produtos_com_estoque %}
+    <div class="produtos-dinamicos" style="background: #f0f8ff; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+      {% for item in produtos_com_estoque %}
+        <div class="form-group" style="margin-bottom: 15px;">
+          <label for="id_produto_{{ item.produto.id }}" style="display: block; margin-bottom: 5px; font-weight: bold;">
+            {{ item.produto.nome }} - R$ {{ item.produto.preco }} 
+            <span style="color: #666; font-size: 0.9em; font-weight: normal;">(Estoque: {{ item.estoque }})</span>
+          </label>
+          <input 
+            type="number" 
+            name="produto_{{ item.produto.id }}" 
+            id="id_produto_{{ item.produto.id }}"
+            value="0" 
+            min="0" 
+            max="{{ item.estoque }}"
+            style="width: 120px; padding: 6px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p><em>Nenhum produto configurado. Adicione produtos no Admin</em></p>
+  {% endif %}
+  
+  <br>
+  <button type="submit" class="btn btn-primary" style="padding: 10px 20px; font-size: 16px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">💾 Salvar Pedido</button>
+</form>
+
+{% endblock %}

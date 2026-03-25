@@ -1,0 +1,16 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+<h2>Pedidos Aguardando</h2>
+
+{% for pedido in pedidos %}
+<div class="card">
+    <strong>Apto:</strong> {{ pedido.apto }}<br>
+    <strong>Pedido:</strong> {{ pedido.resumo }}<br>
+    <strong>Total:</strong> R$ {{ pedido.total }}<br>
+
+    <a href="/entregar/{{ pedido.id }}/">Entregar agora</a>
+</div>
+{% empty %}
+<p>Nenhum pedido aguardando.</p>
+{% endfor %}
+{% endblock %}

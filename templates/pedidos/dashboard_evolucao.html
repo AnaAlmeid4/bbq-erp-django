@@ -1,0 +1,186 @@
+{% extends 'pedidos/base.html' %}
+
+{% block content %}
+<h1>📈 Dashboard de Evolução Mensal - {{ ano_selecionado }}</h1>
+
+<form method="get" style="margin: 20px 0;">
+  <label>Filtrar por ano:</label>
+  <select name="ano" onchange="this.form.submit()">
+    {% for ano in anos_disponiveis %}
+      <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div style="max-width: 1000px; margin: 0 auto;">
+  <canvas id="chartEvolucao"></canvas>
+</div>
+
+<div style="margin-top: 30px;">
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; margin: 0 auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Mês</th>
+        <th>Nº de Pedidos</th>
+        <th>Valor Total</th>
+        <th>Custo Total</th>
+        <th>Lucro</th>
+        <th>Margem %</th>
+        <th>Ticket Médio</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mes in dados_mensais %}
+      <tr{% if mes.pedidos == 0 %} style="opacity: 0.5;"{% endif %}>
+        <td>{{ mes.mes }}</td>
+        <td style="text-align: center;">{{ mes.pedidos }}</td>
+        <td style="text-align: right;">R$ {{ mes.valor|floatformat:2 }}</td>
+        <td style="text-align: right;">R$ {{ mes.custo|floatformat:2 }}</td>
+        <td style="text-align: right; color: {% if mes.lucro > 0 %}green{% else %}red{% endif %}; font-weight: bold;">R$ {{ mes.lucro|floatformat:2 }}</td>
+        <td style="text-align: right;">{{ mes.margem|floatformat:1 }}%</td>
+        <td style="text-align: right;">
+          {% if mes.pedidos > 0 %}
+            R$ {% widthratio mes.valor mes.pedidos 1 %}
+          {% else %}
+            R$ 0,00
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr style="background: #f0f0f0; font-weight: bold;">
+        <td>TOTAL</td>
+        <td style="text-align: center;">
+          {% with total_pedidos=dados_mensais|length %}
+            {{ dados_mensais|length }}
+          {% endwith %}
+        </td>
+        <td style="text-align: right;">
+          R$ {% with soma=0 %}
+            {% for mes in dados_mensais %}
+              {% with soma=soma|add:mes.valor %}
+              {% endwith %}
+            {% endfor %}
+            {{ soma|floatformat:2 }}
+          {% endwith %}
+        </td>
+        <td style="text-align: right;">
+          R$ {% with soma=0 %}
+            {% for mes in dados_mensais %}
+              {% with soma=soma|add:mes.custo %}
+              {% endwith %}
+            {% endfor %}
+            {{ soma|floatformat:2 }}
+          {% endwith %}
+        </td>
+        <td style="text-align: right; color: green; font-weight: bold;">
+          R$ {% with soma=0 %}
+            {% for mes in dados_mensais %}
+              {% with soma=soma|add:mes.lucro %}
+              {% endwith %}
+            {% endfor %}
+            {{ soma|floatformat:2 }}
+          {% endwith %}
+        </td>
+        <td></td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('chartEvolucao');
+
+const labels = [
+  {% for mes in dados_mensais %}
+    '{{ mes.mes }}'{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const pedidos = [
+  {% for mes in dados_mensais %}
+    {{ mes.pedidos }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const valores = [
+  {% for mes in dados_mensais %}
+    {{ mes.valor }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [
+      {
+        label: 'Número de Pedidos',
+        data: pedidos,
+        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 3,
+        fill: true,
+        yAxisID: 'y',
+        tension: 0.3
+      },
+      {
+        label: 'Valor Total (R$)',
+        data: valores,
+        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+        borderColor: 'rgba(75, 192, 192, 1)',
+        borderWidth: 3,
+        fill: true,
+        yAxisID: 'y1',
+        tension: 0.3
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: {
+        display: true,
+        text: 'Evolução Mensal de Vendas em {{ ano_selecionado }}',
+        font: {
+          size: 18
+        }
+      },
+      legend: {
+        display: true,
+        position: 'top'
+      }
+    },
+    scales: {
+      y: {
+        type: 'linear',
+        display: true,
+        position: 'left',
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Número de Pedidos'
+        }
+      },
+      y1: {
+        type: 'linear',
+        display: true,
+        position: 'right',
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Valor Total (R$)'
+        },
+        grid: {
+          drawOnChartArea: false
+        }
+      }
+    }
+  }
+});
+</script>
+
+{% endblock %}

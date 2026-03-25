@@ -1,0 +1,294 @@
+{% extends 'pedidos/base.html' %}
+{% load pedidos_extras %}
+{% block content %}
+
+<h2>💰 Análise de Custos e Lucros</h2>
+
+<!-- MENSAGENS DE SUCESSO -->
+{% if messages %}
+<div style="margin-bottom: 20px;">
+  {% for message in messages %}
+  <div style="background: {% if message.tags == 'success' %}#d4edda{% elif message.tags == 'error' %}#f8d7da{% else %}#d1ecf1{% endif %}; 
+              color: {% if message.tags == 'success' %}#155724{% elif message.tags == 'error' %}#721c24{% else %}#0c5460{% endif %}; 
+              padding: 12px 20px; 
+              border-radius: 5px; 
+              border-left: 4px solid {% if message.tags == 'success' %}#28a745{% elif message.tags == 'error' %}#dc3545{% else %}#17a2b8{% endif %}; 
+              margin-bottom: 10px;">
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- FILTRO DE ANO E PERÍODO -->
+<div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+  <form method="get" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+    <div>
+      <label for="ano"><strong>📅 Ano:</strong></label>
+      <select id="ano" name="ano" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px;" onchange="this.form.submit()">
+        {% for ano in anos_disponiveis %}
+          <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="data_inicio"><strong>📅 Data Início:</strong></label>
+      <input type="date" id="data_inicio" name="data_inicio" value="{{ data_inicio|date:'Y-m-d' }}" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc;" min="{{ ano_selecionado }}-01-01" max="{{ ano_selecionado }}-12-31">
+    </div>
+    <div>
+      <label for="data_fim"><strong>📅 Data Fim:</strong></label>
+      <input type="date" id="data_fim" name="data_fim" value="{{ data_fim|date:'Y-m-d' }}" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc;" min="{{ ano_selecionado }}-01-01" max="{{ ano_selecionado }}-12-31">
+    </div>
+    <button type="submit" style="padding: 8px 16px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">🔍 Filtrar</button>
+  </form>
+</div>
+
+<!-- RESUMO DO PERÍODO -->
+<div style="margin-bottom: 20px;">
+  <h3>📊 Resumo - Ano {{ ano_selecionado }}
+    {% if dias_no_periodo == 1 %}
+      | Dia {{ data_inicio|date:'d/m/Y' }}
+    {% else %}
+      | Período ({{ data_inicio|date:'d/m/Y' }} até {{ data_fim|date:'d/m/Y' }} - {{ dias_no_periodo }} dias)
+    {% endif %}
+  </h3>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px;">
+    <div style="font-size: 12px; opacity: 0.9;">💵 Receita Total</div>
+    <div style="font-size: 28px; font-weight: bold;">R$ {{ receita_periodo|floatformat:2 }}</div>
+  </div>
+  
+  <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 8px;">
+    <div style="font-size: 12px; opacity: 0.9;">🛒 Investimento Total</div>
+    <div style="font-size: 28px; font-weight: bold;">R$ {{ investimento_periodo|floatformat:2 }}</div>
+  </div>
+  
+  {% if custo_dos_vendidos %}
+  <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; padding: 20px; border-radius: 8px;">
+    <div style="font-size: 12px; opacity: 0.9;">📦 Custo do Vendido</div>
+    <div style="font-size: 28px; font-weight: bold;">R$ {{ custo_dos_vendidos|floatformat:2 }}</div>
+  </div>
+  {% endif %}
+  
+  {% if lucro_realizado is not None %}
+  <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 20px; border-radius: 8px;">
+    <div style="font-size: 12px; opacity: 0.9;">✨ Lucro Realizado</div>
+    <div style="font-size: 28px; font-weight: bold;">R$ {{ lucro_realizado|floatformat:2 }}</div>
+    {% if margem_realizada %}
+    <div style="font-size: 11px; opacity: 0.9; margin-top: 5px;">Margem: {{ margem_realizada|floatformat:1 }}%</div>
+    {% endif %}
+  </div>
+  {% endif %}
+  
+  {% if custo_perdas > 0 %}
+  <div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; padding: 20px; border-radius: 8px;">
+    <div style="font-size: 12px; opacity: 0.9;">⚠️ Custo de Perdas</div>
+    <div style="font-size: 28px; font-weight: bold;">R$ {{ custo_perdas|floatformat:2 }}</div>
+    <div style="font-size: 11px; opacity: 0.9; margin-top: 5px;">{{ perdas_periodo.count }} perda(s) registrada(s)</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- PERDAS DO PERÍODO -->
+{% if perdas_periodo %}
+<div style="background: #ffe6e6; padding: 15px; border-radius: 5px; border-left: 4px solid #ff6b6b; margin-bottom: 20px;">
+  <h4 style="margin-top: 0; color: #c62828;">⚠️ Perdas/Desperdícios no Período:</h4>
+  <table style="width: 100%; font-size: 13px;">
+    <thead>
+      <tr style="background: #ffcccc;">
+        <th style="padding: 8px; text-align: left;">Data</th>
+        <th style="padding: 8px; text-align: left;">Produto</th>
+        <th style="padding: 8px; text-align: center;">Quantidade</th>
+        <th style="padding: 8px; text-align: left;">Motivo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for perda in perdas_periodo %}
+      <tr style="border-bottom: 1px solid #ffdddd;">
+        <td style="padding: 8px;">{{ perda.data|date:"d/m/Y" }}</td>
+        <td style="padding: 8px;">{{ perda.produto.nome }}</td>
+        <td style="padding: 8px; text-align: center; font-weight: bold;">{{ perda.quantidade }}</td>
+        <td style="padding: 8px;">{{ perda.motivo|default:"-" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0 0; font-size: 12px; color: #666;">
+    💡 <em>Estas perdas já foram descontadas do estoque e estão incluídas no cálculo do lucro realizado.</em>
+  </p>
+</div>
+{% endif %}
+</div>
+
+<!-- EXPLICAÇÃO -->
+{% if investimento_periodo > 0 %}
+<div style="background: #fff9e5; padding: 15px; border-radius: 5px; border-left: 4px solid #ffc107; margin-bottom: 20px;">
+  <div style="font-size: 14px; color: #666; line-height: 1.6;">
+    <strong>💡 Entenda os números:</strong><br>
+    • <strong>Lucro Realizado</strong> (R$ {{ lucro_realizado|floatformat:2 }}): Receita - Custo dos vendidos - Custo das perdas ✅<br>
+    {% if custo_perdas > 0 %}
+    • <strong>Custo de Perdas</strong> (R$ {{ custo_perdas|floatformat:2 }}): Valor dos produtos perdidos/desperdiçados ⚠️<br>
+    {% endif %}
+    • <strong>Resultado do Período</strong> (R$ {{ resultado_periodo|floatformat:2 }}): Receita menos todo investimento<br>
+    {% if resultado_periodo < 0 and lucro_realizado > 0 %}
+    <span style="color: #28a745;">✅ Normal ter resultado negativo! Os espetos que sobraram são estoque para os próximos dias.</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ESPETOS VENDIDOS -->
+<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px;">
+  <h3>🔥 Espetos Vendidos no Período:</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 15px;">
+    {% for produto in produtos %}
+    <div style="padding: 15px; background: #e5f4ff; border-radius: 8px; text-align: center;">
+      {% with vendido=total_vendido|get_item:produto.slug %}
+      <div style="font-size: 24px; font-weight: bold; color: #2196F3;">{{ vendido.total|default:0 }}</div>
+      {% endwith %}
+      <div style="font-size: 13px; color: #666;">{{ produto.nome }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<h3>🛒 Registrar Compra/Gasto</h3>
+<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px;">
+  <p style="margin-bottom: 15px;">
+    <strong>Como funciona:</strong> Informe quanto você gastou e quantos espetos produziu. O sistema calculará automaticamente o custo unitário e o lucro.
+  </p>
+  
+  <form method="post">
+    {% csrf_token %}
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+      <div>
+        <label for="data_nota"><strong>📅 Data desta compra:</strong></label>
+        <input type="date" id="data_nota" name="data_nota" value="{% now 'Y-m-d' %}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+      </div>
+      
+      <div>
+        <label for="descricao"><strong>Descrição (opcional):</strong></label>
+        <input type="text" id="descricao" name="descricao" placeholder="Ex: Compra no açougue" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+      </div>
+    </div>
+    
+    <h4 style="margin-top: 0;">🔥 Produtos</h4>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+      {% for produto in produtos %}
+        {% if produto.slug == 'carne' %}
+          {# Card especial para Carne - inclui Carne e Carne com Legume #}
+          <div style="background: #fff3e0; padding: 15px; border-radius: 8px; border: 2px solid #ff9800;">
+            <label style="display: block; font-weight: bold; margin-bottom: 10px; font-size: 16px;">🥩 Carne (para ambos os tipos)</label>
+            <div>
+              <label style="font-size: 13px; color: #666;">💵 Custo Total:</label>
+              <input type="number" step="0.01" name="custo_produto_{{ produto.id }}" placeholder="Ex: 280.00" style="width: 100%; padding: 10px 8px; margin-top: 5px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; line-height: 1.4;">
+            </div>
+            <div>
+              <label style="font-size: 13px; color: #666;">🥩 Qtd Carne Normal:</label>
+              <input type="number" name="qtd_produto_{{ produto.id }}" placeholder="Ex: 20" style="width: 100%; padding: 10px 8px; margin-top: 5px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; line-height: 1.4;">
+            </div>
+            {% for p2 in produtos %}
+              {% if p2.slug == 'carne-legume' %}
+            <div>
+              <label style="font-size: 13px; color: #666;">🥗 Qtd c/ Legume:</label>
+              <input type="number" name="qtd_produto_{{ p2.id }}" placeholder="Ex: 10" style="width: 100%; padding: 10px 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; line-height: 1.4;">
+              <input type="hidden" name="custo_produto_{{ p2.id }}" value="0">
+            </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% elif produto.slug != 'carne-legume' %}
+          {# Card normal para outros produtos #}
+          <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; border: 2px solid #ddd;">
+            <label style="display: block; font-weight: bold; margin-bottom: 10px; font-size: 16px;">{{ produto.nome }}</label>
+            <div>
+              <label style="font-size: 13px; color: #666;">💵 Custo Total:</label>
+              <input type="number" step="0.01" name="custo_produto_{{ produto.id }}" placeholder="Ex: 50.00" style="width: 100%; padding: 10px 8px; margin-top: 5px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; line-height: 1.4;">
+            </div>
+            <div>
+              <label style="font-size: 13px; color: #666;">📦 Quantidade:</label>
+              <input type="number" name="qtd_produto_{{ produto.id }}" placeholder="Ex: 10" style="width: 100%; padding: 10px 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; line-height: 1.4;">
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    
+    <button type="submit" style="margin-top: 15px; padding: 12px 30px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+      💾 Registrar Compra
+    </button>
+  </form>
+</div>
+
+<!-- HISTÓRICO DE COMPRAS DO PERÍODO -->
+{% if notas_periodo %}
+<h3>📋 Compras Registradas no Período</h3>
+<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px;">
+  <table style="width: 100%; border-collapse: collapse;">
+    <thead>
+      <tr style="background: #f5f5f5;">
+        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Data</th>
+        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Descrição</th>
+        <th style="padding: 10px; text-align: center; border-bottom: 2px solid #ddd;">Espetos Feitos</th>
+        <th style="padding: 10px; text-align: right; border-bottom: 2px solid #ddd;">Total Investido</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for nota in notas_periodo %}
+      <tr style="border-bottom: 1px solid #eee;">
+        <td style="padding: 10px;">{{ nota.data|date:'d/m/Y' }}</td>
+        <td style="padding: 10px;">{{ nota.descricao|default:"-" }}</td>
+        <td style="padding: 10px; text-align: center;">
+          {% for item in nota.itens_nota.all %}
+            <span style="background: #e5f4ff; padding: 2px 8px; border-radius: 3px; margin: 2px; display: inline-block;">{{ item.produto.nome }}: {{ item.quantidade_produzida }}</span>
+          {% empty %}
+            <span style="color: #999;">-</span>
+          {% endfor %}
+        </td>
+        <td style="padding: 10px; text-align: right; font-weight: bold;">R$ {{ nota.total_investido|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- HISTÓRICO GERAL (TODAS AS NOTAS) -->
+<h3>📜 Histórico de Compras (Últimas 30)</h3>
+<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+  <table style="width: 100%; border-collapse: collapse;">
+    <thead>
+      <tr style="background: #f5f5f5;">
+        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Data</th>
+        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Descrição</th>
+        <th style="padding: 10px; text-align: center; border-bottom: 2px solid #ddd;">Espetos Produzidos</th>
+        <th style="padding: 10px; text-align: right; border-bottom: 2px solid #ddd;">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for nota in todas_notas %}
+      <tr style="border-bottom: 1px solid #eee;">
+        <td style="padding: 10px;">{{ nota.data|date:'d/m/Y' }}</td>
+        <td style="padding: 10px;">{{ nota.descricao|default:"-" }}</td>
+        <td style="padding: 10px; text-align: center;">
+          {% for item in nota.itens_nota.all %}
+            <span style="background: #e5f4ff; padding: 2px 8px; border-radius: 3px; margin: 2px; display: inline-block;">{{ item.produto.nome }}: {{ item.quantidade_produzida }}</span>
+          {% empty %}
+            <span style="color: #999;">-</span>
+          {% endfor %}
+        </td>
+        <td style="padding: 10px; text-align: right; font-weight: bold;">R$ {{ nota.total_investido|floatformat:2 }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="4" style="padding: 20px; text-align: center; color: #999;">Nenhuma compra registrada ainda</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends 'pedidos/base.html' %}
+
+{% block content %}
+<h1>🏢 Dashboard de Blocos - Todos os Anos</h1>
+
+<div style="background: #f0f0f0; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+  <h3>Total de Apartamentos Únicos: {{ total_apartamentos }}</h3>
+</div>
+
+<div style="max-width: 900px; margin: 0 auto;">
+  <canvas id="chartBlocos"></canvas>
+</div>
+
+<div style="margin-top: 30px;">
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; max-width: 800px; margin: 0 auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Bloco</th>
+        <th>Quantidade de Apartamentos</th>
+        <th>Apartamentos</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for bloco in dados_blocos %}
+      <tr>
+        <td style="text-align: center; font-weight: bold;">{{ bloco.bloco }}</td>
+        <td style="text-align: center; font-size: 20px;">{{ bloco.quantidade }}</td>
+        <td style="font-size: 12px;">
+          {% for apto in bloco.apartamentos %}
+            {{ apto }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+      <tr style="background: #e0e0e0; font-weight: bold;">
+        <td style="text-align: center;">TOTAL</td>
+        <td style="text-align: center; font-size: 20px;">{{ total_apartamentos }}</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('chartBlocos');
+
+const labels = [
+  {% for bloco in dados_blocos %}
+    '{{ bloco.bloco }}'{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const quantidades = [
+  {% for bloco in dados_blocos %}
+    {{ bloco.quantidade }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+// Gerar cores diferentes para cada bloco
+const cores = [
+  'rgba(255, 99, 132, 0.7)',
+  'rgba(54, 162, 235, 0.7)',
+  'rgba(255, 206, 86, 0.7)',
+  'rgba(75, 192, 192, 0.7)',
+  'rgba(153, 102, 255, 0.7)',
+  'rgba(255, 159, 64, 0.7)',
+  'rgba(199, 199, 199, 0.7)',
+  'rgba(83, 102, 255, 0.7)',
+  'rgba(255, 99, 255, 0.7)',
+  'rgba(99, 255, 132, 0.7)',
+  'rgba(255, 159, 132, 0.7)',
+  'rgba(132, 99, 255, 0.7)',
+  'rgba(255, 206, 132, 0.7)',
+  'rgba(132, 192, 255, 0.7)',
+  'rgba(192, 132, 255, 0.7)',
+];
+
+const coresBorda = [
+  'rgba(255, 99, 132, 1)',
+  'rgba(54, 162, 235, 1)',
+  'rgba(255, 206, 86, 1)',
+  'rgba(75, 192, 192, 1)',
+  'rgba(153, 102, 255, 1)',
+  'rgba(255, 159, 64, 1)',
+  'rgba(199, 199, 199, 1)',
+  'rgba(83, 102, 255, 1)',
+  'rgba(255, 99, 255, 1)',
+  'rgba(99, 255, 132, 1)',
+  'rgba(255, 159, 132, 1)',
+  'rgba(132, 99, 255, 1)',
+  'rgba(255, 206, 132, 1)',
+  'rgba(132, 192, 255, 1)',
+  'rgba(192, 132, 255, 1)',
+];
+
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Quantidade de Apartamentos Únicos',
+      data: quantidades,
+      backgroundColor: cores.slice(0, labels.length),
+      borderColor: coresBorda.slice(0, labels.length),
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      title: {
+        display: true,
+        text: 'Apartamentos Únicos por Bloco (Todos os Anos)',
+        font: {
+          size: 18
+        }
+      },
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Quantidade de Apartamentos'
+        },
+        ticks: {
+          stepSize: 1
+        }
+      },
+      x: {
+        title: {
+          display: true,
+          text: 'Blocos'
+        }
+      }
+    }
+  }
+});
+</script>
+
+<p style="text-align: center; margin-top: 30px;">
+  <a href="{% url 'dashboard' %}">← Voltar ao Dashboard</a>
+</p>
+{% endblock %}

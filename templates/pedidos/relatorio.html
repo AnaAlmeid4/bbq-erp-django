@@ -1,0 +1,54 @@
+{% extends 'pedidos/base.html' %}
+{% load pedidos_extras %}
+{% block content %}
+
+<h2>Relatório de Vendas</h2>
+
+<!-- FILTRO DE ANO E DATA -->
+<div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+  <form method="get" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+    <div>
+      <label for="ano"><strong>📅 Ano:</strong></label>
+      <select id="ano" name="ano" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px;">
+        {% for ano in anos_disponiveis %}
+          <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="data"><strong>📅 Data:</strong></label>
+      <input type="date" id="data" name="data" value="{{ data_selecionada|date:'Y-m-d' }}" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc;">
+    </div>
+    <button type="submit" style="padding: 8px 16px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">🔍 Filtrar</button>
+    <a href="?ano={{ ano_selecionado }}&data={{ data_selecionada|date:'Y-m-d' }}&download=csv" style="padding: 8px 16px; background: #4CAF50; color: white; text-decoration: none; border-radius: 4px;">📥 Baixar CSV</a>
+  </form>
+</div>
+
+<p><strong>Ano:</strong> {{ ano_selecionado }} | <strong>Data do Relatório:</strong> {{ data_selecionada|date:'d/m/Y' }}</p>
+
+<h3>Total de Espetos Vendidos</h3>
+<ul>
+{% for produto in produtos %}
+  <li>{{ produto.nome }}: {{ totais_produtos|get_item:produto.slug }}</li>
+{% endfor %}
+</ul>
+
+<p><strong>Total em Vendas:</strong> R$ {{ total_valor }}</p>
+
+<h3>Pedidos do Dia</h3>
+{% for p in pedidos %}
+<div class="card">
+  <p><strong>Apto:</strong> {{ p.apartamento }}</p>
+  <p><strong>Entrega:</strong> {{ p.data_hora_entrega|date:'H:i' }}</p>
+  <p><strong>Itens:</strong> 
+    {% for item in p.itens.all %}
+      {{ item.produto.nome }}: {{ item.quantidade }}{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+  </p>
+  <p><strong>Total:</strong> R$ {{ p.total }}</p>
+</div>
+{% empty %}
+<p>Nenhum pedido entregue em {{ data_selecionada|date:'d/m/Y' }}.</p>
+{% endfor %}
+
+{% endblock %}

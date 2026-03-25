@@ -1,0 +1,116 @@
+{% extends 'pedidos/base.html' %}
+
+{% block content %}
+<h1>📊 Dashboard de Produtos Mais Vendidos - {{ ano_selecionado }}</h1>
+
+<form method="get" style="margin: 20px 0;">
+  <label>Filtrar por ano:</label>
+  <select name="ano" onchange="this.form.submit()">
+    {% for ano in anos_disponiveis %}
+      <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div style="max-width: 800px; margin: 0 auto;">
+  <canvas id="chartProdutos"></canvas>
+</div>
+
+<div style="margin-top: 30px;">
+  <table border="1" cellspacing="0" cellpadding="10" style="width: 100%; margin: 0 auto;">
+    <thead>
+      <tr style="background: #333; color: white;">
+        <th>Posição</th>
+        <th>Produto</th>
+        <th>Quantidade Vendida</th>
+        <th>Valor Vendido</th>
+        <th>Custo</th>
+        <th>Lucro</th>
+        <th>Margem %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for venda in vendas_produtos %}
+      <tr>
+        <td style="text-align: center;">{{ forloop.counter }}º</td>
+        <td>{{ venda.nome }}</td>
+        <td style="text-align: center;">{{ venda.quantidade }}</td>
+        <td style="text-align: right;">R$ {{ venda.valor_vendido|floatformat:2 }}</td>
+        <td style="text-align: right;">R$ {{ venda.custo|floatformat:2 }}</td>
+        <td style="text-align: right; color: {% if venda.lucro > 0 %}green{% else %}red{% endif %}; font-weight: bold;">R$ {{ venda.lucro|floatformat:2 }}</td>
+        <td style="text-align: right;">{{ venda.margem|floatformat:1 }}%</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7" style="text-align: center;">Nenhuma venda encontrada</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('chartProdutos');
+
+const labels = [
+  {% for venda in vendas_produtos %}
+    '{{ venda.nome }}'{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const data = [
+  {% for venda in vendas_produtos %}
+    {{ venda.quantidade }}{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+
+const cores = [
+  'rgba(255, 99, 132, 0.8)',
+  'rgba(54, 162, 235, 0.8)',
+  'rgba(255, 206, 86, 0.8)',
+  'rgba(75, 192, 192, 0.8)',
+  'rgba(153, 102, 255, 0.8)',
+  'rgba(255, 159, 64, 0.8)',
+  'rgba(199, 199, 199, 0.8)'
+];
+
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Quantidade Vendida',
+      data: data,
+      backgroundColor: cores,
+      borderColor: cores.map(cor => cor.replace('0.8', '1')),
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: {
+        display: false
+      },
+      title: {
+        display: true,
+        text: 'Produtos Mais Vendidos em {{ ano_selecionado }}',
+        font: {
+          size: 18
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          stepSize: 1
+        }
+      }
+    }
+  }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'pedidos/base.html' %}
+{% load pedidos_extras %}
+{% block content %}
+<h2>Pedidos Pendentes</h2>
+
+<div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+  <h3 style="margin-top: 0; margin-bottom: 15px;">🔥 Total na Churrasqueira</h3>
+  
+  {% if produtos %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px;">
+    {% for produto in produtos %}
+      {% if totais_produtos|get_item:produto.id %}
+        <div style="background: rgba(255,255,255,0.25); padding: 12px; border-radius: 8px; text-align: center; border: 2px solid rgba(255,255,255,0.3);">
+          <div style="font-size: 28px; font-weight: bold;">{{ totais_produtos|get_item:produto.id|get_item:"total" }}</div>
+          <div style="font-size: 13px; opacity: 0.95;">{{ produto.nome }}</div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% for p in pedidos %}
+<div class="card">
+  <div><strong>Apto:</strong> {{ p.apartamento }} | <strong>Pedido:</strong> {{ p.data_hora_pedido|date:'d/m H:i' }}</div>
+  {% if p.celular %}
+    <div><strong>Celular:</strong> {{ p.celular }}</div>
+  {% endif %}
+  
+  <div style="margin: 12px 0; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+    <strong>Itens do Pedido:</strong>
+    <div style="margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+      {% for item in p.itens.all %}
+        <div style="background: white; padding: 8px; border-radius: 4px; border-left: 3px solid #673ab7;">
+          <strong>{{ item.produto.nome }}:</strong> {{ item.quantidade }}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  
+  {% if p.extra1 or p.extra2 %}
+    <div><strong>Opções (gratuitas):</strong> {{ p.get_extra1_display }}{% if p.extra2 %}, {{ p.get_extra2_display }}{% endif %}</div>
+  {% endif %}
+  
+  <div><strong>Total:</strong> R$ {{ p.total }}</div>
+  
+  <div class="actions" style="margin-top: 10px;">
+    <a href="{% url 'editar_pedido' p.id %}" style="background: #2196F3; color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; display: inline-block;">✏️ Editar</a>
+    <a href="/entregar/{{ p.id }}/" style="background: #4CAF50; color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; display: inline-block;">✅ Marcar como entregue</a>
+    <a href="{% url 'aguardar' p.id %}" style="background: #FF9800; color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; display: inline-block;">⏱️ Aguardar</a>
+  </div>
+</div>
+{% empty %}
+<p>Nenhum pedido pendente.</p>
+{% endfor %}
+{% endblock %}

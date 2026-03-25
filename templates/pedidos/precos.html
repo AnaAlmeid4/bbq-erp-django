@@ -1,0 +1,17 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+<h2>Gerenciar Preços</h2>
+
+<form method="post">
+  {% csrf_token %}
+
+  <p>Carne: <input type="number" step="0.01" name="carne" value="{{ preco.carne }}"></p>
+  <p>Carne com Legume: <input type="number" step="0.01" name="carne_legume" value="{{ preco.carne_legume }}"></p>
+  <p>Queijinho: <input type="number" step="0.01" name="queijinho" value="{{ preco.queijinho }}"></p>
+  <p>Linguiça: <input type="number" step="0.01" name="linguica" value="{{ preco.linguica }}"></p>
+  <p>Frango: <input type="number" step="0.01" name="frango" value="{{ preco.frango }}"></p>
+
+  <button type="submit">Salvar</button>
+</form>
+
+{% endblock %}

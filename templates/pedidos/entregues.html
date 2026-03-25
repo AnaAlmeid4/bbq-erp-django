@@ -1,0 +1,41 @@
+{% extends 'pedidos/base.html' %}
+{% block content %}
+<h2>Pedidos Entregues</h2>
+
+<!-- FILTRO DE ANO -->
+<div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+  <form method="get" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+    <div>
+      <label for="ano"><strong>📅 Selecionar Ano:</strong></label>
+      <select id="ano" name="ano" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px;">
+        {% for ano in anos_disponiveis %}
+          <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>{{ ano }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" style="padding: 8px 16px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">🔍 Filtrar</button>
+  </form>
+</div>
+
+<div style="background: #fff3cd; padding: 12px; margin-bottom: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
+  <strong>Ano Selecionado: {{ ano_selecionado }}</strong> | Total de pedidos: {{ pedidos|length }}
+</div>
+
+{% for p in pedidos %}
+<div class="card">
+  <div><strong>Apto:</strong> {{ p.apartamento }} | <strong>Pedido:</strong> {{ p.data_hora_pedido }}</div>
+  <div><strong>Entregue em:</strong> {{ p.data_hora_entrega }}</div>
+  <div><strong>Total:</strong> R$ {{ p.total }}</div>
+  <div>
+    <a href="{% url 'editar_pedido' p.id %}">✏️ Editar</a> |
+    {% if not p.pago %}
+      <a href="/pago/{{ p.id }}/">Marcar como pago</a>
+    {% else %}
+      <strong>Pago ✔</strong>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<p>Nenhum pedido entregue.</p>
+{% endfor %}
+{% endblock %}
